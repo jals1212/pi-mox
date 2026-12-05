@@ -3,6 +3,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { Text } from "@earendil-works/pi-tui";
 import { createHerdrPublisher, HERDR_REFRESH_MS, herdrAppSend, herdrAppTerminal, herdrPane, herdrSend, type HerdrSend } from "./herdr.ts";
+import { programStatusClear, programStatusReport, programStatusSet, type ProgramStatus, type StatusStream } from "./program-status.ts";
 import { completeMoxArgs, createMox, defaultTimers, MAX_AGENT_CUES, renderMoxText, runMoxCommand, runMoxTool, toRoman, type Timers, type ToolParams } from "./mox.ts";
 
 export interface WireOptions {
@@ -15,6 +16,8 @@ export interface WireOptions {
 	env?: Record<string, string | undefined>;
 	/** Senders of the Herdr marker (default: Herdr's socket and `hc label`); for tests. */
 	herdrSend?: { pane?: HerdrSend; app?: HerdrSend };
+	/** Where the OSC 7501 status goes (default `process.stdout`, written only when it is a TTY); for tests. */
+	status?: StatusStream;
 }
 
 export function registerMox(pi: ExtensionAPI, options: WireOptions): void {
@@ -56,10 +59,22 @@ export function registerMox(pi: ExtensionAPI, options: WireOptions): void {
 		}, HERDR_REFRESH_MS);
 		refreshing = true;
 	};
+	// OSC 7501: the same marker as an idle child record `mox`, written once per change (no refresh).
+	const statusStream = options.status ?? process.stdout;
+	let statusShown: string | null = null;
+	const setStatus = (value: string | null) => {
+		const status: ProgramStatus | null = value === null ? null : { state: "idle", id: "mox", app: "mox", title: "mox", msg: value };
+		const report = status && programStatusReport(status);
+		if (report === statusShown) return;
+		statusShown = report;
+		if (status) programStatusSet(status, statusStream);
+		else programStatusClear("mox", statusStream);
+	};
 	const setMarker = (text: string | undefined) => {
 		const next = text ?? null;
 		if (next === marker && (next === null || refreshing)) return;
 		marker = next;
+		setStatus(marker);
 		panePublisher?.update(marker);
 		appPublisher?.update(marker);
 		scheduleRefresh();

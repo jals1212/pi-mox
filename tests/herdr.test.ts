@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHerdrPublisher, herdrAppTerminal, herdrPane, herdrReport } from "../src/herdr.ts";
+import { programStatusReport } from "../src/program-status.ts";
 import { registerMox } from "../src/wire.ts";
 import { at } from "./helpers.ts";
 
@@ -45,7 +46,7 @@ test("the publisher reports changes, refreshes an unchanged value, and retries a
 	assert.deepEqual(sent, ["a", "a", null, null]);
 });
 
-function setup(env: Record<string, string>) {
+function setup(env: Record<string, string>, tty = true) {
 	let t = at(8, 24);
 	let handle = 0;
 	const timers = new Map<number, { fireAt: number; fn: () => void }>();
@@ -54,6 +55,7 @@ function setup(env: Record<string, string>) {
 	const events = new Map<string, (event: unknown, ctx: unknown) => unknown>();
 	const pane: (string | null)[] = [];
 	const app: (string | null)[] = [];
+	const osc: string[] = [];
 	const pi = {
 		registerCommand: (name: string, command: unknown) => void commands.set(name, command),
 		registerTool: (tool: { name: string }) => void tools.set(tool.name, tool),
@@ -72,6 +74,7 @@ function setup(env: Record<string, string>) {
 			clearTimer: (h) => void timers.delete(h as number),
 		},
 		env,
+		status: { isTTY: tty, write: (chunk: string) => (osc.push(chunk), true) },
 		herdrSend: { pane: async (v) => (pane.push(v), true), app: async (v) => (app.push(v), true) },
 	});
 	const ctx = { hasUI: true, ui: { notify: () => {}, setStatus: () => {} } };
@@ -87,7 +90,7 @@ function setup(env: Record<string, string>) {
 		t = Math.max(t, end);
 	};
 	const flush = () => new Promise((resolve) => setImmediate(resolve));
-	return { commands, tools, events, ctx, pane, app, timers, advance, flush };
+	return { commands, tools, events, ctx, pane, app, osc, timers, advance, flush };
 }
 
 const BOTH = { HERDR_ENV: "1", HERDR_PANE_ID: "p1", HERDR_SOCKET_PATH: "/s", HC_TERMINAL_ID: "t1" };
@@ -153,4 +156,56 @@ test("outside Herdr nothing is reported and no refresh timer is set", async () =
 	assert.deepEqual(s.pane, []);
 	assert.deepEqual(s.app, []);
 	assert.equal(s.timers.size, 1);
+});
+
+const idle = (msg: string) => programStatusReport({ state: "idle", id: "mox", app: "mox", title: "mox", msg })!;
+const CLEAR = "\x1b]7501;state=clear:id=mox\x1b\\";
+
+test("OSC 7501: the next cue is an idle child record `mox` with the Herdr label as msg; clearing it clears the record", async () => {
+	const s = setup({});
+	await s.events.get("session_start")!({}, s.ctx);
+	assert.deepEqual(s.osc, []);
+	await s.commands.get("mox").handler("14:00 corre la suite", s.ctx);
+	await s.commands.get("mox").handler("10:30 revisar\n  PR", s.ctx);
+	assert.deepEqual(s.osc, [idle("·MOX· 14:00 corre la suite"), idle("·MOX· 10:30 revisar PR")]);
+	assert.equal(s.osc[0], `\x1b]7501;state=idle:id=mox:app=mox:title=${Buffer.from("mox").toString("base64")}:msg=${Buffer.from("·MOX· 14:00 corre la suite").toString("base64")}\x1b\\`);
+	await s.commands.get("mox").handler("cancel I", s.ctx);
+	await s.commands.get("mox").handler("cancel II", s.ctx);
+	assert.equal(s.osc.at(-1), CLEAR);
+	assert.equal(s.osc.length, 3);
+});
+
+test("OSC 7501: session_shutdown clears the record", async () => {
+	const s = setup({});
+	await s.events.get("session_start")!({}, s.ctx);
+	await s.commands.get("mox").handler("10:30 x", s.ctx);
+	await s.events.get("session_shutdown")!({}, s.ctx);
+	assert.deepEqual(s.osc, [idle("·MOX· 10:30 x"), CLEAR]);
+});
+
+test("OSC 7501 is not emitted again on Herdr refresh ticks, and is not tied to Herdr", async () => {
+	const s = setup(BOTH);
+	await s.events.get("session_start")!({}, s.ctx);
+	await s.commands.get("mox").handler("10:30 x", s.ctx);
+	await s.flush();
+	for (let i = 0; i < 3; i++) {
+		s.advance(10_000);
+		await s.flush();
+	}
+	assert.equal(s.pane.length, 4);
+	assert.deepEqual(s.osc, [idle("·MOX· 10:30 x")]);
+	const o = setup({});
+	await o.commands.get("mox").handler("10:30 x", o.ctx);
+	assert.equal(o.osc.length, 1);
+});
+
+test("OSC 7501 writes nothing when the stream is not a TTY, and Herdr is reported as before", async () => {
+	const s = setup(BOTH, false);
+	await s.events.get("session_start")!({}, s.ctx);
+	await s.commands.get("mox").handler("10:30 x", s.ctx);
+	await s.events.get("session_shutdown")!({}, s.ctx);
+	await s.flush();
+	assert.deepEqual(s.osc, []);
+	assert.deepEqual(s.pane, ["·MOX· 10:30 x", null]);
+	assert.deepEqual(s.app, ["·MOX· 10:30 x", null]);
 });

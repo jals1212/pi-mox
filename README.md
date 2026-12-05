@@ -119,6 +119,11 @@ I   14:00  5h36m  corre la suite
   ```
 
   In the Herdr app the same text is the terminal's `mox` label.
+- **Program status (OSC 7501).** In any terminal, the next cue is also reported with the
+  [Program Status Protocol](https://www.superlogical.com/rex/docs/build/program-status) (draft 0.4) as an `idle`
+  record `mox` (`app=mox`, `title=mox`, `msg` = the same text as the Herdr label), and cleared with
+  `state=clear:id=mox` when no cue is left or Pi shuts down. It is written to stdout only when stdout is a TTY,
+  once per change; terminals that do not know the sequence ignore it.
 - **Ids.** Roman numerals counting up from `I` in each session; an id is never reused, even after a cue is
   cancelled or fired.
 
@@ -134,6 +139,7 @@ npm test
   (injectable clock and timers), the command runner.
 - `src/wire.ts`: connects the core to Pi's extension API.
 - `src/herdr.ts`: the Herdr marker: pane token over Herdr's socket, Herdr app label through `hc`.
+- `src/program-status.ts`: the OSC 7501 report builder and writer.
 - `extensions/mox.ts`: the package's Pi extension entry.
 
 ## Releasing
