@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { chmodSync, existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { test } from "node:test";
 import { programStatusReport } from "../src/program-status.ts";
 import { registerMox } from "../src/wire.ts";
@@ -87,7 +87,8 @@ test("OSC 7501 writes nothing when the stream is not a TTY", async () => {
 
 test("in a Herdr pane and a herdr-app terminal, only OSC 7501 is written: no Herdr socket, no hc, no refresh timer", async () => {
 	const root = mkdtempSync(join(tmpdir(), "pi-mox-only-7501-"));
-	const socket = join(root, "herdr.sock");
+	// A named pipe on Windows, where a socket cannot be a file.
+	const socket = process.platform === "win32" ? `\\\\.\\pipe\\${basename(root)}` : join(root, "herdr.sock");
 	let connections = 0;
 	const server = createServer((conn) => (connections++, conn.end()));
 	await new Promise<void>((resolve) => server.listen(socket, resolve));
