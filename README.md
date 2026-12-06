@@ -91,8 +91,8 @@ The agent gets a `mox` tool with the same cues, so it can schedule its own next 
 - **Limit.** At most 3 cues scheduled by the agent can be pending at once; one more is refused with
   `The agent already has 3 pending cues, the limit. Cancel one or wait for one to be delivered.`
   The user's cues do not count.
-- **Marked.** Cues the agent scheduled end in `(agent)` in `/mox list`, `/mox show`, the footer and the Herdr
-  marker. The user can show and cancel them with `/mox` as any other cue.
+- **Marked.** Cues the agent scheduled end in `(agent)` in `/mox list`, `/mox show`, the footer and the
+  OSC 7501 record. The user can show and cancel them with `/mox` as any other cue.
 
 ```
 /mox list
@@ -109,21 +109,13 @@ I   14:00  5h36m  corre la suite
 - **In memory.** Cues are kept only while Pi runs. Closing Pi (or ending the session) drops them.
 - **Wall clock.** The next cue is checked against the clock at least every 30 seconds, so a cue that came due
   while the computer was suspended is delivered as soon as it resumes. Timers never keep Pi from exiting.
-- **Herdr.** In [Herdr](https://herdr.dev), the next cue is published as the `mox` token
-  (`·MOX· 10:30 revisar PR`), cleared when no cue is left. To show it, add a `$mox` row to the Agents sidebar
-  in Herdr's `config.toml` and run `herdr server reload-config`:
-
-  ```toml
-  [ui.sidebar.agents]
-  rows = [["agent"], ["$mox"]]
-  ```
-
-  In the Herdr app the same text is the terminal's `mox` label.
-- **Program status (OSC 7501).** In any terminal, the next cue is also reported with the
+- **Program status (OSC 7501).** In any terminal, the next cue is reported with the
   [Program Status Protocol](https://www.superlogical.com/rex/docs/build/program-status) (draft 0.4) as an `idle`
-  record `mox` (`app=mox`, `title=mox`, `msg` = the same text as the Herdr label), and cleared with
+  record `mox` (`app=mox`, `title=mox`, `msg` = `·MOX· 10:30 revisar PR`), and cleared with
   `state=clear:id=mox` when no cue is left or Pi shuts down. It is written to stdout only when stdout is a TTY,
-  once per change; terminals that do not know the sequence ignore it.
+  once per change; terminals that do not know the sequence ignore it. It is the only report to the terminal:
+  pi-mox sends nothing to Herdr's socket and runs no `hc label`. A herdr-core terminal keeps the record as
+  `records.mox` (see `hc get <terminal> --json`).
 - **Ids.** Roman numerals counting up from `I` in each session; an id is never reused, even after a cue is
   cancelled or fired.
 
@@ -138,7 +130,6 @@ npm test
 - `src/mox.ts`: core with no Pi runtime imports: time parsing, Roman numerals, the cue list and scheduler
   (injectable clock and timers), the command runner.
 - `src/wire.ts`: connects the core to Pi's extension API.
-- `src/herdr.ts`: the Herdr marker: pane token over Herdr's socket, Herdr app label through `hc`.
 - `src/program-status.ts`: the OSC 7501 report builder and writer.
 - `extensions/mox.ts`: the package's Pi extension entry.
 
