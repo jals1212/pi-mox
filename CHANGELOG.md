@@ -5,6 +5,8 @@ version may add commands and options and a patch version fixes.
 
 ## Unreleased
 
+## 0.6.0
+
 ### Added
 
 - Program Status Protocol (OSC 7501): the next cue is reported to the terminal as an `idle` record `mox`, with the
