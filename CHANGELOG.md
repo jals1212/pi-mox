@@ -5,6 +5,20 @@ version may add commands and options and a patch version fixes.
 
 ## Unreleased
 
+## 0.6.0
+
+### Added
+
+- Program Status Protocol (OSC 7501): the next cue is reported to the terminal as an `idle` record `mox`, with the
+  marker text (`·MOX· 10:30 <message preview>`) as its message, and cleared when no cue is left or Pi shuts down.
+  Written only to a TTY, once per change.
+
+### Removed
+
+- The Herdr marker: the pane's `$mox` token over Herdr's socket (refreshed every 10 seconds) and the herdr-app
+  terminal's `mox` label (`hc label`). OSC 7501 is now the only report to the terminal; a herdr-core terminal keeps
+  it as `records.mox`. `src/herdr.ts` is gone.
+
 ## 0.5.0
 
 ### Added
