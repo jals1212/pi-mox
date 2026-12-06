@@ -51,6 +51,7 @@ function setup(options: { hasUI?: boolean; sendThrows?: boolean } = {}) {
 		},
 		stderr: (text) => void stderr.push(text),
 		env: {},
+		status: { isTTY: false, write: () => {} },
 	});
 	const ctx = {
 		hasUI: options.hasUI ?? true,
