@@ -129,13 +129,14 @@ const RELATIVE = /^\+(?:(\d{1,7})h)?(?:(\d{1,7})m)?(?:(\d{1,7})s)?$/;
  * `H:MM`/`HH:MM` (24-hour) or `H:MMam`/`H:MMpm` (12-hour, any case) is today, or tomorrow when that time
  * is not after `now`;
  * `+2h15m`, `+90m`, `+45s` (h, m, s in that order, total > 0) is that long from `now`;
- * `5:00pm+1m` or `17:00+1h` is that absolute time today plus the offset, or tomorrow when the sum is not after `now`.
+ * `5:00pm+1m` or `17:00+1h` is that absolute time today plus the offset, or tomorrow when the sum is not after `now`;
+ * several offsets are summed, each one valid on its own: `+1h+30m`, `5:00pm+1h+20m`.
  */
 export function parseSchedule(token: string, now: number): number | undefined {
 	const plus = token.indexOf("+");
 	if (plus > 0) {
 		const clock = absoluteToday(token.slice(0, plus), now);
-		const offset = relativeMs(token.slice(plus));
+		const offset = offsetsMs(token.slice(plus));
 		if (clock === undefined || offset === undefined) return undefined;
 		const target = new Date(clock + offset);
 		if (target.getTime() <= now) target.setDate(target.getDate() + 1);
@@ -147,8 +148,20 @@ export function parseSchedule(token: string, now: number): number | undefined {
 		if (target.getTime() <= now) target.setDate(target.getDate() + 1);
 		return target.getTime();
 	}
-	const offset = relativeMs(token);
+	const offset = offsetsMs(token);
 	return offset === undefined ? undefined : now + offset;
+}
+
+/** Sum of one or more relative offsets such as `+1h+30m`, or undefined when any of them is not valid or zero. */
+function offsetsMs(token: string): number | undefined {
+	if (!token.startsWith("+")) return undefined;
+	let total = 0;
+	for (const part of token.slice(1).split("+")) {
+		const ms = relativeMs(`+${part}`);
+		if (ms === undefined) return undefined;
+		total += ms;
+	}
+	return total;
 }
 
 /** Epoch milliseconds of an absolute time token on the day of `now`, or undefined when it is not valid. */

@@ -5,6 +5,14 @@ version may add commands and options and a patch version fixes.
 
 ## Unreleased
 
+## 0.8.0
+
+### Added
+
+- Summed offsets: several relative offsets in a row are added together, after now or after an absolute time:
+  `/mox +1h+30m sigue` or `5:00pm+1h+20m`. Each offset must be valid on its own (`+1h+0m` is rejected). Also
+  accepted by the `mox` tool.
+
 ## 0.7.0
 
 ### Added
