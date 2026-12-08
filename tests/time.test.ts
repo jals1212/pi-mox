@@ -62,6 +62,25 @@ test("a relative time adds hours, minutes and seconds to now", () => {
 	assert.equal(parseSchedule("+3h", at(8, 24)), at(11, 24));
 });
 
+test("an absolute time plus a relative offset adds the offset to that time", () => {
+	assert.equal(parseSchedule("5:00pm+1m", at(8, 24)), at(17, 1));
+	assert.equal(parseSchedule("5:00pm+20m", at(8, 24)), at(17, 20));
+	assert.equal(parseSchedule("17:00+1h", at(8, 24)), at(18, 0));
+	assert.equal(parseSchedule("10:30+2h15m", at(8, 24)), at(12, 45));
+	assert.equal(parseSchedule("23:30+1h", at(8, 24)), new Date(2026, 4, 13, 0, 30).getTime());
+});
+
+test("an absolute time plus offset is tomorrow only when the sum is not after now", () => {
+	assert.equal(parseSchedule("5:00pm+1m", at(17, 0, 30)), at(17, 1));
+	assert.equal(parseSchedule("5:00pm+1m", at(17, 1)), new Date(2026, 4, 13, 17, 1).getTime());
+	assert.equal(parseSchedule("10:30+1h", at(14, 0)), new Date(2026, 4, 13, 11, 30).getTime());
+});
+
+test("invalid absolute-plus-offset times are rejected", () => {
+	for (const bad of ["5:00pm+", "5:00pm+0m", "5:00pm +1m", "5:00pm+1x", "25:00+1m", "5:00pm+15m2h", "5:00pm-1m", "+1m+5:00pm", "5:00pm+1m+1m"])
+		assert.equal(parseSchedule(bad, at(8, 24)), undefined, JSON.stringify(bad));
+});
+
 test("invalid times are rejected", () => {
 	for (const bad of ["24:00", "10:60", "1030", "10:5", "+0m", "+0h0m0s", "+", "+2x", "+15m2h", "+2h 15m", "-5m", "abc", "", "10:30:00", "+99999999h", "0:30am", "13:00pm", "7:60pm", "7pm", "7:54 pm", "7:54p", "7:54pmx"])
 		assert.equal(parseSchedule(bad, at(8, 24)), undefined, JSON.stringify(bad));
