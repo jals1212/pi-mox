@@ -5,6 +5,8 @@ version may add commands and options and a patch version fixes.
 
 ## Unreleased
 
+## 0.8.0
+
 ### Added
 
 - Summed offsets: several relative offsets in a row are added together, after now or after an absolute time:
