@@ -5,6 +5,18 @@ version may add commands and options and a patch version fixes.
 
 ## Unreleased
 
+## 0.7.0
+
+### Added
+
+- Absolute time plus offset: `/mox 5:00pm+1m sigue` or `17:00+1h` schedules the cue at that time plus the offset
+  (today, or tomorrow when the sum is not after now). Also accepted by the `mox` tool.
+
+### Changed
+
+- The usage line, the command description and the tool's invalid-time hint list the new form:
+  `(time: 10:30, 7:54pm, +2h15m or 5:00pm+20m)` and `Use 10:30 (24-hour), 7:54pm, +2h15m or 5:00pm+20m.`
+
 ## 0.6.0
 
 ### Added

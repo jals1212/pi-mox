@@ -37,6 +37,13 @@ pi install npm:pi-mox
   after midnight and `12:05pm` just after noon. Same today-or-tomorrow rule; `0:30am` and `13:00pm` are rejected.
 - Relative: `+` followed by `<n>h`, `<n>m`, `<n>s` in that order: `+2h15m`, `+90m`, `+45s`, `+1h30s`.
   The total must be above zero.
+- Absolute plus offset: an absolute time followed by a relative offset, no space: `5:00pm+1m`, `17:00+1h`,
+  `10:30+2h15m`. That time today plus the offset; if the sum is equal to or before now, tomorrow. At 8:24:
+
+  ```
+  /mox 5:00pm+1m sigue
+  Scheduled I for 17:01 (in 8h37m): sigue
+  ```
 
 The message is the rest of the line, trimmed and delivered verbatim.
 
@@ -75,7 +82,11 @@ When a cue is due, the agent receives the message and the conversation shows:
 ·MOX· 10:30 — continúa con T3
 ```
 
-Errors (bad time, missing message, unknown id) are shown with a usage line and change nothing.
+Errors (bad time, missing message, unknown id) are shown with a usage line and change nothing:
+
+```
+Usage: /mox <time> <message>, /mox list, /mox show <id>, /mox cancel <id> (time: 10:30, 7:54pm, +2h15m or 5:00pm+20m)
+```
 
 ### The agent schedules too
 

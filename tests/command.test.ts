@@ -36,6 +36,14 @@ test("a time equal to now is scheduled for tomorrow", () => {
 	assert.deepEqual(f.sent, []);
 });
 
+test("/mox 5:00pm+1m <message> schedules it one minute after 5:00pm", () => {
+	const f = harness();
+	f.run("5:00pm+1m sigue");
+	assert.deepEqual(f.notes, [["info", "Scheduled I for 17:01 (in 8h37m): sigue"]]);
+	assert.deepEqual(f.mox.list(), [{ id: 1, at: at(17, 1), message: "sigue" }]);
+	assert.deepEqual(f.sent, []);
+});
+
 test("relative times +2h15m, +90m and +45s", () => {
 	const a = harness();
 	a.run("+2h15m check build");
@@ -88,7 +96,7 @@ test("a missing message is rejected and changes nothing", () => {
 });
 
 test("the usage line names the four forms", () => {
-	assert.equal(USAGE, "Usage: /mox <time> <message>, /mox list, /mox show <id>, /mox cancel <id> (time: 10:30, 7:54pm or +2h15m)");
+	assert.equal(USAGE, "Usage: /mox <time> <message>, /mox list, /mox show <id>, /mox cancel <id> (time: 10:30, 7:54pm, +2h15m or 5:00pm+20m)");
 });
 
 // S4, S8: list.

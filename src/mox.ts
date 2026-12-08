@@ -1,7 +1,7 @@
 // pi-mox core: time parsing, Roman numerals, the cue list and its wall-clock scheduler, and the /mox command.
 // No Pi runtime imports here (see src/wire.ts for the wiring), so everything runs under plain `node --test`.
 
-export const USAGE = "Usage: /mox <time> <message>, /mox list, /mox show <id>, /mox cancel <id> (time: 10:30, 7:54pm or +2h15m)";
+export const USAGE = "Usage: /mox <time> <message>, /mox list, /mox show <id>, /mox cancel <id> (time: 10:30, 7:54pm, +2h15m or 5:00pm+20m)";
 
 /** A pending cue: a message to deliver at `at` (epoch milliseconds). `id` is shown as a Roman numeral. */
 export interface Cue {
@@ -128,9 +128,31 @@ const RELATIVE = /^\+(?:(\d{1,7})h)?(?:(\d{1,7})m)?(?:(\d{1,7})s)?$/;
  * Epoch milliseconds for a time token, or undefined when it is not valid.
  * `H:MM`/`HH:MM` (24-hour) or `H:MMam`/`H:MMpm` (12-hour, any case) is today, or tomorrow when that time
  * is not after `now`;
- * `+2h15m`, `+90m`, `+45s` (h, m, s in that order, total > 0) is that long from `now`.
+ * `+2h15m`, `+90m`, `+45s` (h, m, s in that order, total > 0) is that long from `now`;
+ * `5:00pm+1m` or `17:00+1h` is that absolute time today plus the offset, or tomorrow when the sum is not after `now`.
  */
 export function parseSchedule(token: string, now: number): number | undefined {
+	const plus = token.indexOf("+");
+	if (plus > 0) {
+		const clock = absoluteToday(token.slice(0, plus), now);
+		const offset = relativeMs(token.slice(plus));
+		if (clock === undefined || offset === undefined) return undefined;
+		const target = new Date(clock + offset);
+		if (target.getTime() <= now) target.setDate(target.getDate() + 1);
+		return target.getTime();
+	}
+	const today = absoluteToday(token, now);
+	if (today !== undefined) {
+		const target = new Date(today);
+		if (target.getTime() <= now) target.setDate(target.getDate() + 1);
+		return target.getTime();
+	}
+	const offset = relativeMs(token);
+	return offset === undefined ? undefined : now + offset;
+}
+
+/** Epoch milliseconds of an absolute time token on the day of `now`, or undefined when it is not valid. */
+function absoluteToday(token: string, now: number): number | undefined {
 	const abs = ABSOLUTE.exec(token);
 	if (abs) {
 		let hours = Number(abs[1]);
@@ -143,13 +165,17 @@ export function parseSchedule(token: string, now: number): number | undefined {
 		if (hours > 23 || minutes > 59) return undefined;
 		const target = new Date(now);
 		target.setHours(hours, minutes, 0, 0);
-		if (target.getTime() <= now) target.setDate(target.getDate() + 1);
 		return target.getTime();
 	}
+	return undefined;
+}
+
+/** Milliseconds of a relative token such as `+2h15m`, or undefined when it is not valid or zero. */
+function relativeMs(token: string): number | undefined {
 	const rel = RELATIVE.exec(token);
 	if (rel && (rel[1] !== undefined || rel[2] !== undefined || rel[3] !== undefined)) {
 		const total = (Number(rel[1] ?? 0) * 3600 + Number(rel[2] ?? 0) * 60 + Number(rel[3] ?? 0)) * 1000;
-		return total > 0 ? now + total : undefined;
+		return total > 0 ? total : undefined;
 	}
 	return undefined;
 }
@@ -356,7 +382,7 @@ export interface ToolParams {
 	id?: string;
 }
 
-const TIME_HINT = "Use 10:30 (24-hour), 7:54pm or +2h15m.";
+const TIME_HINT = "Use 10:30 (24-hour), 7:54pm, +2h15m or 5:00pm+20m.";
 
 /**
  * The agent's `mox` tool: schedule (at most MAX_AGENT_CUES pending), list every cue, or cancel one of its own.
