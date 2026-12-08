@@ -5,6 +5,8 @@ version may add commands and options and a patch version fixes.
 
 ## Unreleased
 
+## 0.7.0
+
 ### Added
 
 - Absolute time plus offset: `/mox 5:00pm+1m sigue` or `17:00+1h` schedules the cue at that time plus the offset
