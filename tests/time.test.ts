@@ -76,8 +76,23 @@ test("an absolute time plus offset is tomorrow only when the sum is not after no
 	assert.equal(parseSchedule("10:30+1h", at(14, 0)), new Date(2026, 4, 13, 11, 30).getTime());
 });
 
+test("several offsets are summed, after now or after an absolute time", () => {
+	assert.equal(parseSchedule("+1h+30m", at(8, 24)), at(9, 54));
+	assert.equal(parseSchedule("+15m+2h", at(8, 24)), at(10, 39));
+	assert.equal(parseSchedule("+1m+1m+1m", at(8, 24)), at(8, 27));
+	assert.equal(parseSchedule("5:00pm+1m+1m", at(8, 24)), at(17, 2));
+	assert.equal(parseSchedule("5:00pm+1h+20m", at(8, 24)), at(18, 20));
+	assert.equal(parseSchedule("17:00+30s+30s", at(8, 24)), at(17, 1));
+	assert.equal(parseSchedule("5:00pm+1m+1m", at(17, 2)), new Date(2026, 4, 13, 17, 2).getTime());
+});
+
+test("invalid summed offsets are rejected", () => {
+	for (const bad of ["+1h+", "++1h", "+1h+0m", "+1h++30m", "+1h +30m", "+1h+15m2h", "+1h-30m", "+1h+5:00pm", "5:00pm+1h+", "5:00pm+1h+0m", "5:00pm+1h+x"])
+		assert.equal(parseSchedule(bad, at(8, 24)), undefined, JSON.stringify(bad));
+});
+
 test("invalid absolute-plus-offset times are rejected", () => {
-	for (const bad of ["5:00pm+", "5:00pm+0m", "5:00pm +1m", "5:00pm+1x", "25:00+1m", "5:00pm+15m2h", "5:00pm-1m", "+1m+5:00pm", "5:00pm+1m+1m"])
+	for (const bad of ["5:00pm+", "5:00pm+0m", "5:00pm +1m", "5:00pm+1x", "25:00+1m", "5:00pm+15m2h", "5:00pm-1m", "+1m+5:00pm"])
 		assert.equal(parseSchedule(bad, at(8, 24)), undefined, JSON.stringify(bad));
 });
 
