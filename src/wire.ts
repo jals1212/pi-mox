@@ -81,7 +81,7 @@ export function registerMox(pi: ExtensionAPI, options: WireOptions): void {
 		label: "Mox",
 		description:
 			`Schedule a message for yourself: at its time it is delivered to you and starts a new turn (or waits for the current one). ` +
-			`action "schedule" needs time ("10:30", 24-hour, or "7:54pm", 12-hour, today or tomorrow if already past; or "+2h15m", "+90m", "+45s"; or "5:00pm+20m", that time plus the offset) and message; ` +
+			`action "schedule" needs time ("10:30", 24-hour, or "7:54pm", 12-hour, today or tomorrow if already past; or "+2h15m", "+90m", "+45s"; or "5:00pm+20m", that time plus the offset; several offsets add up, e.g. "+1h+30m") and message; ` +
 			`"list" shows every pending cue, yours marked (agent); "cancel" needs the id ("II" or "2") of a cue you scheduled. ` +
 			`At most ${MAX_AGENT_CUES} of your cues can be pending. Cues live only while Pi runs.`,
 		promptSnippet: "Schedule a message for yourself at a later time, list or cancel your scheduled messages",

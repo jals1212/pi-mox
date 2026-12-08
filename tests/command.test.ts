@@ -44,6 +44,14 @@ test("/mox 5:00pm+1m <message> schedules it one minute after 5:00pm", () => {
 	assert.deepEqual(f.sent, []);
 });
 
+test("/mox 5:00pm+1h+20m <message> sums both offsets", () => {
+	const f = harness();
+	f.run("5:00pm+1h+20m sigue");
+	assert.deepEqual(f.notes, [["info", "Scheduled I for 18:20 (in 9h56m): sigue"]]);
+	assert.deepEqual(f.mox.list(), [{ id: 1, at: at(18, 20), message: "sigue" }]);
+	assert.deepEqual(f.sent, []);
+});
+
 test("relative times +2h15m, +90m and +45s", () => {
 	const a = harness();
 	a.run("+2h15m check build");

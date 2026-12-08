@@ -45,6 +45,10 @@ pi install npm:pi-mox
   Scheduled I for 17:01 (in 8h37m): sigue
   ```
 
+- Summed offsets: several relative offsets in a row, no space, are added together, after now or after an
+  absolute time: `+1h+30m`, `+15m+2h`, `5:00pm+1h+20m`. Each offset follows the relative rules on its own, so
+  `+1h+0m` and `+1h+15m2h` are rejected.
+
 The message is the rest of the line, trimmed and delivered verbatim.
 
 ### Examples
